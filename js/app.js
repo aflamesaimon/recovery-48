@@ -1,6 +1,6 @@
-import { screens, bn } from './screens.js';
-import { state, actions, due } from './store.js';
-import { animate } from './figure.js';
+import { screens, bn } from './screens.js?v=2612251302';
+import { state, actions, due } from './store.js?v=2612251302';
+import { animate } from './figure.js?v=2612251302';
 
 const main = document.getElementById('screen');
 const toast = document.getElementById('toast');

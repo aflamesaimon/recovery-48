@@ -29,3 +29,6 @@ Core rule: one change at a time, then wait 48 hours for the result.
 - `js/app.js` router and event handling; `js/screens.js` one function per screen
 - `js/store.js` rules and state. Currently demo data in sessionStorage with a clock that can be skipped forward
 - `js/figure.js` draft side-view exercise figures, not yet reviewed by a clinician
+
+## Publishing
+Run `./bump.sh` before every push. It versions the css/js links, which stops cached files from mixing with new ones.

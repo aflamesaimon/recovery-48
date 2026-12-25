@@ -1,6 +1,6 @@
 // One function per screen. Each returns the HTML for <main>.
-import { state, now, item, elapsed, due, lockReason, isDone, suspects, H, LOADS, ANSWERS } from './store.js';
-import { figureHTML, hasFigure } from './figure.js';
+import { state, now, item, elapsed, due, lockReason, isDone, suspects, H, LOADS, ANSWERS } from './store.js?v=2612251302';
+import { figureHTML, hasFigure } from './figure.js?v=2612251302';
 
 export const bn = (v) => String(v).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 export const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
