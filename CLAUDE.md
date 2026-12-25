@@ -26,4 +26,6 @@ Core rule: one change at a time, then wait 48 hours for the result.
 ## Structure
 - `index.html` shell and tab bar
 - `css/app.css` design tokens and components
-- `js/app.js` hash router; `js/screens.js` one function per screen
+- `js/app.js` router and event handling; `js/screens.js` one function per screen
+- `js/store.js` rules and state. Currently demo data in sessionStorage with a clock that can be skipped forward
+- `js/figure.js` draft side-view exercise figures, not yet reviewed by a clinician
