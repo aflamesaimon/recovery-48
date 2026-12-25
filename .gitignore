@@ -1,0 +1,6 @@
+# Personal health data must never be committed: this repo is public.
+*backup*.json
+*report*.pdf
+/private/
+.DS_Store
+node_modules/

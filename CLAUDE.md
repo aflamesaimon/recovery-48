@@ -1,0 +1,29 @@
+# Recovery 48
+
+Mobile web app (Bangla) for people doing back rehab with a physiotherapist.
+Core rule: one change at a time, then wait 48 hours for the result.
+
+## Product rules
+- A "change" = a new exercise, more reps, or more walking. While one is on trial, new changes are locked; the existing routine continues.
+- Check-ins at 24h and 48h: less / same / more pain. Less or same at 48h: the change joins the routine and the lock opens. A missed check-in keeps the lock.
+- More pain at any time: pause the change at once, never wait for 48h. Paused items are kept with their reason, never deleted.
+- After a pause, new changes stay locked until the user records what the physio said.
+- The physio's instruction overrides the default wait (24h or 48h).
+
+## Safety rules
+- Never recommend an exercise. The physiotherapist chooses them.
+- Never say an exercise "caused" pain. Show possible causes only.
+- Any emergency sign: stop showing exercises and send the user to hospital.
+- Emergency text and exercise animations need a clinician's review before public release.
+- No streaks or points. They push people to exercise through pain.
+
+## Technical rules
+- Plain HTML, CSS and JS modules. No build step. Hosted on GitHub Pages under /recovery-48/, so every path is relative.
+- Health data stays on the device (IndexedDB). Never send it anywhere, never commit it. This repo is public.
+- Dark UI, large tap targets (48px or more), usable one-handed and lying down. Red is only for emergencies. Never rely on colour alone.
+- Respect prefers-reduced-motion.
+
+## Structure
+- `index.html` shell and tab bar
+- `css/app.css` design tokens and components
+- `js/app.js` hash router; `js/screens.js` one function per screen
