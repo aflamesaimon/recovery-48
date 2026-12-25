@@ -24,12 +24,12 @@ function draw(p) {
 export const hasFigure = (k) => k in POSES;
 export const figureHTML = () => `
   <svg viewBox="0 0 320 172" aria-hidden="true">
-    <path class="floor" d="M12 158H308"/>
+    <path class="floor" d="M22 160H298"/>
     <path class="far" data-p="far"/><path class="limb" data-p="leg"/><path class="spine" data-p="spine"/>
-    <circle class="head" r="14" data-p="head"/><path class="limb arm" data-p="arm"/>
+    <circle class="hair" r="15" data-p="hair"/><circle class="head" r="13" data-p="head"/><path class="limb arm" data-p="arm"/>
   </svg>`;
 
-export function animate(root, key) {
+export function animate(root, key, still) {
   const [a, b] = POSES[key];
   const part = (n) => root.querySelector(`[data-p=${n}]`);
   const put = (k) => {
@@ -37,6 +37,7 @@ export function animate(root, key) {
     for (const f in a) mix[f] = Array.isArray(a[f]) ? a[f].map((v, i) => v + (b[f][i] - v) * k) : a[f] + (b[f] - a[f]) * k;
     const d = draw(mix);
     part('head').setAttribute('cx', d.head[0]); part('head').setAttribute('cy', d.head[1]);
+    part('hair').setAttribute('cx', d.head[0] - 3); part('hair').setAttribute('cy', d.head[1] - 3);
     for (const n of ['spine', 'arm', 'leg']) part(n).setAttribute('d', d[n]);
     part('far').setAttribute('d', key === 'plank' ? d.leg : draw(a).leg);
   };
@@ -56,6 +57,7 @@ export function animate(root, key) {
     play() { ctl.playing = true; last = performance.now(); raf = requestAnimationFrame(tick); },
     pause() { ctl.playing = false; cancelAnimationFrame(raf); },
   };
+  if (still) { put(1); return null; }
   put(0);
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) ctl.play();
   return ctl;

@@ -20,7 +20,7 @@ Core rule: one change at a time, then wait 48 hours for the result.
 ## Technical rules
 - Plain HTML, CSS and JS modules. No build step. Hosted on GitHub Pages under /recovery-48/, so every path is relative.
 - Health data stays on the device (IndexedDB). Never send it anywhere, never commit it. This repo is public.
-- Dark UI, large tap targets (48px or more), usable one-handed and lying down. Red is only for emergencies. Never rely on colour alone.
+- Light, colourful UI for older users: 19px base text, main tap targets 64px or more, one task per screen, everyday words. Each section type keeps its colour: blue = on trial, yellow = next or logging, green = routine, violet = paused. Red is only for emergencies. Never rely on colour alone.
 - Respect prefers-reduced-motion.
 
 ## Structure
@@ -28,6 +28,7 @@ Core rule: one change at a time, then wait 48 hours for the result.
 - `css/app.css` design tokens and components
 - `js/app.js` router and event handling; `js/screens.js` one function per screen
 - `js/store.js` rules and state. Currently demo data in sessionStorage with a clock that can be skipped forward
+- `js/scene.js` the 48-hour walk on the home screen; position on the path = time passed
 - `js/figure.js` draft side-view exercise figures, not yet reviewed by a clinician
 
 ## Publishing

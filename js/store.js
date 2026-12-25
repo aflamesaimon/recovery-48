@@ -49,7 +49,7 @@ export function due() {
 }
 export function lockReason() {
   if (s.needPhysio) return 'ফিজিও কী বললেন লিখলে লক খুলবে।';
-  if (s.trial) return `${item(s.trial.id).name} পরীক্ষায় আছে, তাই নতুন বদল বন্ধ।`;
+  if (s.trial) return `${item(s.trial.id).name} এখন দেখা হচ্ছে। শেষ হলে নতুনটা শুরু করা যাবে।`;
   return '';
 }
 const log = (e) => { s.events.push({ t: now(), ...e }); };
@@ -73,7 +73,7 @@ export const actions = {
   // Less or same. Returns true when the change has earned its place in the routine.
   check(ans) {
     const final = due() === 48;
-    log({ type: 'check', ans, area: [...s.area], side: s.side });
+    log({ type: 'check', ans });
     if (final) {
       const it = item(s.trial.id);
       it.status = 'routine';
@@ -85,7 +85,7 @@ export const actions = {
     return final;
   },
   worse() {
-    log({ type: 'check', ans: 'more', area: [...s.area], side: s.side });
+    log({ type: 'check', ans: 'more' });
     s.flare = { t: now(), suspects: [], trialId: s.trial?.id ?? s.flare?.trialId ?? null, trialStart: s.trial?.start ?? s.flare?.trialStart ?? null };
     if (s.trial) {
       const it = item(s.trial.id);
@@ -108,6 +108,7 @@ export const actions = {
     s.flare = null;
     save();
   },
+  where() { const e = s.events.findLast((x) => x.type === 'check'); if (e) Object.assign(e, { area: [...s.area], side: s.side }); save(); },
   area(z) { const i = s.area.indexOf(z); if (i < 0) s.area.push(z); else s.area.splice(i, 1); save(); },
   side(v) { s.side = v; save(); },
   add(name, dose) { s.items.push({ id: `u${Date.now()}`, name, dose, status: 'waiting' }); save(); },
