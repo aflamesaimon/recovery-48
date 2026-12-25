@@ -111,7 +111,7 @@ export const actions = {
   where() { const e = s.events.findLast((x) => x.type === 'check'); if (e) Object.assign(e, { area: [...s.area], side: s.side }); save(); },
   area(z) { const i = s.area.indexOf(z); if (i < 0) s.area.push(z); else s.area.splice(i, 1); save(); },
   side(v) { s.side = v; save(); },
-  add(name, dose) { s.items.push({ id: `u${Date.now()}`, name, dose, status: 'waiting' }); save(); },
+  add(name, dose, lib) { s.items.push({ id: `u${Date.now()}`, name, dose, status: 'waiting', ...(lib && { lib, fig: lib }) }); save(); },
 };
 
 // Everything that changed in the 48 hours before the pain went up.

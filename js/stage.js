@@ -1,11 +1,13 @@
 // One shared 3D stage: a single canvas that moves between screens, plus still pictures for lists.
 import * as T from '../vendor/three.js';
-import { loadBody, hasPose } from './body.js?v=2612251412';
+import { loadBody, hasPose } from './body.js?v=2612251536';
 
 export { hasPose };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const VIEWS = { // x is where the camera looks along the mat
-  side: { yaw: 0, pitch: 0.16, y: 0.26, w: 2.0, h: 0.95 }, angle: { yaw: 0.62, pitch: 0.42, y: 0.2, w: 1.86, h: 1.2 },
+  profile: { yaw: 0.1, pitch: 0.08, y: 0.86, w: 1.0, h: 1.95 },
+  side: { yaw: 0, pitch: 0.16, x: 0.06, y: 0.26, w: 2.3, h: 0.95 }, angle: { yaw: 0.62, pitch: 0.42, y: 0.2, w: 1.86, h: 1.2 },
+  long: { yaw: 0.62, pitch: 0.36, x: 0.1, y: 0.24, w: 2.3, h: 1.3 },
   top: { yaw: 0.02, pitch: 1.2, y: 0.1, w: 2.1, h: 1.1 }, stand: { yaw: 1.05, pitch: 0.1, y: 0.86, w: 1.0, h: 1.95 }, back: { yaw: -Math.PI / 2, pitch: 0.03, y: 0.84, w: 0.9, h: 1.8 },
   mat: { yaw: 0.5, pitch: 0.24, y: 0.82, w: 1.7, h: 2.15 },
   spine: { yaw: 0, pitch: 0.1, x: -0.22, y: 0.24, w: 1.15, h: 0.8 },

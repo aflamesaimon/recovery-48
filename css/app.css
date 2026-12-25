@@ -71,6 +71,10 @@ header p, .hero > p { margin-top: 6px; color: var(--soft); font-size: 20px; line
 @keyframes tick { from { stroke-dashoffset: 24; } }
 .list .btn { margin: 0 0 16px; min-height: 60px; }
 .locked { display: flex; gap: 10px; align-items: center; margin-top: 10px; color: var(--soft); }
+.tolib { display: flex; align-items: center; gap: 14px; padding: 14px 20px 14px 14px; background: linear-gradient(100deg, #fff, rgb(255 255 255 / .6)); color: inherit; text-decoration: none; }
+.tolib > span:nth-child(2) { flex: 1; } .tolib strong { display: block; font-size: 21px; font-weight: 500; line-height: 1.3; } .tolib small { color: var(--soft); }
+.trio { display: flex; } .trio .pic { width: 76px; height: 76px; border: 3px solid #fff; border-radius: 26px; } .trio .pic + .pic { margin-left: -34px; }
+.mine { color: var(--blue) !important; font-weight: 600; } .sources a { display: block; padding: 13px 0; color: var(--blue); font-weight: 500; } .sources li + li { border-top: 1px solid var(--hair); }
 .loads { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
 .loads button { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 116px; padding: 16px; border: 0; border-radius: 24px; background: var(--solid); text-align: left; font-weight: 500; line-height: 1.3; transition: transform .15s; }
 .loads .i { width: 32px; height: 32px; } .loads b { position: absolute; top: 14px; right: 14px; padding: 3px 12px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 500; }

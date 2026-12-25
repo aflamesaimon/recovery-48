@@ -30,6 +30,7 @@ Core rule: one change at a time, then wait 48 hours for the result.
 - `js/store.js` rules and state. Currently demo data in sessionStorage with a clock that can be skipped forward
 - `js/stage.js` the one shared 3D canvas: live stage, cameras, still pictures, tap-to-pick on the body
 - `js/body.js` the human body, its bones, clothes, spine and exercise poses (drafts, not yet reviewed by a clinician)
+- `js/library.js` ten sourced exercises (names, steps, cautions). Browse only: the user adds what their physio gave. New entries need a published source
 - `model/` built by `tools/build_body.py` from MakeHuman CC0 assets; `vendor/three.js` is a trimmed three.js bundle (MIT)
 
 ## Visual identity

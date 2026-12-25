@@ -60,6 +60,8 @@ class Body {
     this.palm.R = this.palm.L.clone().multiply(V(-1, 1, 1));
     this.back = (y0, y1) => { let m = 1; for (let i = 0; i < pos.length; i += 3) if (Math.abs(pos[i]) < 0.12 && pos[i + 1] > y0 && pos[i + 1] < y1) m = Math.min(m, pos[i + 2]); return m; };
     this.depth = { chest: this.rest.spine01.z - this.back(1.15, 1.35), hip: this.rest.root.z - this.back(0.8, 0.95) };
+    this.front = (y0, y1) => { let m = -1; for (let i = 0; i < pos.length; i += 3) if (Math.abs(pos[i]) < 0.14 && pos[i + 1] > y0 && pos[i + 1] < y1) m = Math.max(m, pos[i + 2]); return m; };
+    this.belly = this.front(0.88, 1.02) - this.rest.root.z;
     this.g = {}; this.p = {};
     this.buildSpine();
   }
@@ -90,7 +92,7 @@ class Body {
           col=mix(col,vec3(.90,.30,.56),smoothstep(.50,.74,gy));
           col=mix(col,vec3(.98,.56,.50),smoothstep(.74,.90,gy));
           col=mix(col,vec3(.44,.62,.98),smoothstep(.91,1.,gy));
-          col=mix(col,vec3(.42,.36,.95),smoothstep(.15,.95,armT(vRest))*step(.19,abs(vRest.x))*.85);
+          col=mix(col,vec3(.42,.36,.95),smoothstep(.15,.95,armT(vRest))*step(.19,abs(vRest.x))*step(.86,vRest.y)*.85);
           if(pants(vRest)>.5) col*=vec3(.66,.66,.80);
           if(shirt(vRest)>.5) col*=vec3(.92,.86,.92);
           if(hair(vRest)>.5) col=vec3(.10,.10,.42);
@@ -201,13 +203,13 @@ class Body {
     this.set(`fing${s}`, new T.Quaternion().setFromAxisAngle(axis, curl * 1.3).multiply(handQ));
     this.set(`tips${s}`, new T.Quaternion().setFromAxisAngle(axis, curl * 2.6).multiply(handQ));
   }
-  trunk(angles, neck, head, anchor, at) {
+  trunk(angles, neck, head, anchor, at, F = frame) {
     const names = ['root', 'spine05', 'spine04', 'spine03', 'spine02', 'spine01'];
     this.p.root = V();
-    names.forEach((n, i) => this.set(n, frame(angles[i])));
+    names.forEach((n, i) => this.set(n, F(angles[i])));
     const shift = at.clone().sub(this.p[anchor]);
     for (const n of names) this.p[n].add(shift);
-    this.set('neck', frame(neck)); this.set('head', frame(head));
+    this.set('neck', F(neck)); this.set('head', F(head));
   }
   // Where a pain zone sits in the current pose, for the markers.
   zone(name, side) {
@@ -306,4 +308,83 @@ POSES.ache = (b, k, t) => {
   b.arm('L', b.p.spine01.clone().add(V(0.24, -0.38, -0.2)), V(-1, 0, -0.4), V(0.1, -1, 0), V(0, 0, 1), 0.3);
   b.arm('R', b.p.spine05.clone().add(V(-0.13, 0.05, 0.13)), V(-0.6, 0, 1), V(-0.1, -0.5, -1), V(1, 0.1, -0.2), 0.12);
 };
+// ---- face down: the head points to -X and the front of the body looks at the mat
+const prone = (a) => { const up = V(Math.cos(a * D), Math.sin(a * D)), front = V(-Math.sin(a * D), Math.cos(a * D)); return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(up.clone().cross(front), up, front)); };
+const BOTH = [['L', 1], ['R', -1]]; // face down, the left side is nearest the viewer
+// Raise the chest until the shoulder joint reaches height h; the pelvis stays on the mat.
+function raise(b, h, look) {
+  const at = V(-0.06, FLOOR + b.belly - 0.01, 0), shape = [0, 0.2, 0.48, 0.76, 0.94, 1];
+  const put = (a) => { b.trunk(shape.map((v) => 180 - v * a), 180 - a - look, 180 - a - look * 1.4, 'root', at, prone); b.set('clavL', b.g.spine01.clone()); b.set('armL', b.g.clavL); return b.p.armL.y; };
+  let lo = 0, hi = 95;
+  for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (put(m) < h) lo = m; else hi = m; }
+  put(hi);
+}
+const proneLeg = (b, s, z, up = -4.5) => { // reaches past full length, so the knee stays straight
+  const hip = b.joint(`thigh${s}`), a = up * D;
+  b.leg(s, hip.clone().add(V(0.95 * Math.cos(a), 0.95 * Math.sin(a), z * 0.03)), V(0.1, -1, 0), prone(-98 + up));
+};
+Object.assign(POSES, {
+  // Resting on the front, then propped on the forearms.
+  elbows(b, k) {
+    raise(b, lerp(0.15, 0.285, k), lerp(4, 12, k));
+    for (const [s, z] of BOTH) { proneLeg(b, s, z); b.arm(s, V(-0.72, FLOOR + 0.035, z * lerp(0.24, 0.2, k)), V(lerp(0.2, 0.5, k), -k, z * lerp(1, 0.25, k)), V(-1, 0, -z * 0.12), DOWN, 0.08); }
+  },
+  // From the same start the arms straighten and the pelvis stays down.
+  pressup(b, k) {
+    raise(b, lerp(0.15, 0.45, k), lerp(4, 10, k));
+    for (const [s, z] of BOTH) { proneLeg(b, s, z); b.arm(s, V(lerp(-0.5, -0.52, k), FLOOR + 0.032, z * 0.29), V(0.8, lerp(0.12, 0.05, k), z * 0.6), V(-1, 0, -z * 0.05), DOWN, 0.05); }
+  },
+  // Forehead on the hands, one straight leg lifts a little.
+  hipext(b, k) {
+    raise(b, 0.15, 2);
+    proneLeg(b, 'R', -1); proneLeg(b, 'L', 1, lerp(-4.5, 11, k));
+    for (const [s, z] of BOTH) b.arm(s, V(-0.7, FLOOR + 0.04, z * 0.17), V(-0.1, 0, z), V(-0.35, 0, -z), DOWN, 0.08);
+  },
+  // Hands and knees; opposite arm and leg reach out while the back stays level.
+  birddog(b, k) {
+    b.trunk([176, 176, 175, 174, 173, 172], 173, 172, 'root', V(0.13, FLOOR + 0.485, 0), prone);
+    for (const [s, z] of BOTH) {
+      const hip = b.joint(`thigh${s}`), down = V(hip.x + 0.36, FLOOR + 0.05, z * 0.1), out = V(hip.x + 0.92, hip.y, z * 0.1), m = s === 'L' ? k : 0;
+      b.leg(s, down.lerp(out, m), V(-0.35, -1, 0), prone(lerp(-98, -30, m)));
+      const sh = b.p.spine01, h = V(sh.x - 0.13, FLOOR + 0.03, z * 0.18), r = V(sh.x - 0.62, sh.y - 0.02, z * 0.19), n = s === 'R' ? k : 0;
+      b.arm(s, h.lerp(r, n).add(V(0, 0.05 * Math.sin(Math.PI * n), 0)), V(1, -0.2, z * 0.5), V(-1, 0, 0), DOWN.clone().lerp(V(0, -0.2, -z), n).normalize(), 0.04);
+    }
+  },
+  // Lying, knees bent; the hips rise until shoulders, hips and knees line up.
+  bridge(b, k) {
+    const a = lerp(180, 202, k);
+    b.trunk([a, a, a, a, lerp(181, 199, k), lerp(181, 192, k)], 184, lerp(187, 185, k), 'spine01', V(-0.42, FLOOR + b.depth.chest - 0.012 + 0.03 * k, 0));
+    for (const [s, z] of [['L', -1], ['R', 1]]) b.leg(s, V(0.31, FLOOR + 0.07, z * 0.13), V(0, 1, z * 0.04), FLAT.clone());
+    restingArms(b);
+  },
+  // Lying, knees bent; one bent leg lifts until the thigh points up.
+  march(b, k) {
+    lieTrunk(b, [183, 183, 182, 181, 180, 180]);
+    b.leg('L', V(0.42, FLOOR + 0.07, -0.13), V(0, 1, -0.04), FLAT.clone());
+    const hip = b.joint('thighR');
+    b.leg('R', V(0.42, FLOOR + 0.07, 0.13).lerp(V(hip.x + 0.36, hip.y + 0.37, 0.12), k), V(-0.1, 1, 0.02), frame(lerp(90, 160, k)));
+    restingArms(b);
+  },
+  // Lying on the right side, heels together; the top knee opens like a shell.
+  clam(b, k) {
+    const q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(V(0, 1, 0), V(-1, 0, 0), V(0, 0, 1))), F = () => q.clone();
+    b.trunk([0, 0, 0, 0, 0, 0], 0, 0, 'root', V(-0.06, FLOOR + 0.178, -0.12), F);
+    const c = Math.SQRT1_2, foot = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(V(0, 1, 0), V(-c, 0, c), V(c, 0, c)));
+    for (const [s, y] of [['R', 0.055], ['L', 0.15]]) {
+      const hip = b.joint(`thigh${s}`), ankle = V(hip.x + 0.55, FLOOR + y, hip.z + 0.06), f = s === 'L' ? 52 * D * k : 0;
+      b.leg(s, ankle, V(0, Math.sin(f) - (s === 'L' ? 0.12 * (1 - k) : 0), Math.cos(f)), new T.Quaternion().setFromAxisAngle(V(1, 0, 0), -f * 0.35).multiply(foot));
+    }
+    b.arm('R', V(b.p.spine01.x - 0.7, FLOOR + 0.05, -0.02), V(0, 0, 1), V(-1, 0, 0.1), V(0, 1, 0), 0.12);
+    b.arm('L', V(b.p.spine01.x + 0.1, FLOOR + 0.04, 0.2), V(0.7, 0.8, 0.2), V(-0.5, 0, 1), DOWN, 0.05);
+  },
+  // Standing, hands on the low back, leaning gently backwards.
+  standext(b, k) {
+    b.trunk([lerp(90, 93, k), lerp(90, 97, k), lerp(90, 102, k), lerp(90, 106, k), lerp(90, 109, k), lerp(90, 110, k)], lerp(90, 110, k), lerp(90, 108, k), 'root', V(lerp(0, 0.055, k), b.rest.root.y + FLOOR - 0.006, 0));
+    for (const [s, z] of [['L', -1], ['R', 1]]) {
+      b.leg(s, V(0.02, FLOOR + 0.068, z * 0.12), V(1, 0, z * 0.12), FLAT.clone());
+      const at = b.p.spine05.clone().add(V(-0.125, 0.155, z * 0.15).applyQuaternion(new T.Quaternion().setFromAxisAngle(V(0, 0, 1), 6 * D * k)));
+      b.arm(s, at, V(-0.75, 0, z), V(0.02, -1, -z * 0.3), V(1, 0.05, -z * 0.2), 0.1);
+    }
+  },
+});
 export const hasPose = (n) => Object.hasOwn(POSES, n);

@@ -1,6 +1,7 @@
 // One function per screen. Each returns the HTML for <main>.
-import { state, now, item, elapsed, due, lockReason, isDone, suspects, H, LOADS, ANSWERS } from './store.js?v=2612251412';
-import { hasPose } from './stage.js?v=2612251412';
+import { state, now, item, elapsed, due, lockReason, isDone, suspects, H, LOADS, ANSWERS } from './store.js?v=2612251536';
+import { hasPose } from './stage.js?v=2612251536';
+import { LIBRARY, PHASES, SOURCES, entry, steps } from './library.js?v=2612251536';
 
 export const bn = (v) => String(v).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 export const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -21,11 +22,6 @@ const ZONES = { back: 'কোমর', hip: 'নিতম্ব', thigh: 'উর�
 const band = (tone, title, body, sub = '') => `<section class="card ${tone}"><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}${body}</section>`;
 const pic = (i) => (hasPose(i.fig) ? `<span class="pic" data-still="${i.fig}"></span>` : `<span class="pic word" aria-hidden="true">${esc([...i.name][0])}</span>`);
 const stage = (name, inner = '') => `<div class="stage" data-stage="${name}">${inner}</div>`;
-export const STEPS = {
-  tilt: ['চিৎ হয়ে শুয়ে দুই হাঁটু ভাঁজ করুন।', 'কোমর আস্তে মেঝের দিকে চেপে সমান করুন।', 'একটু ধরে রাখুন, তারপর ছেড়ে দিন।'],
-  knee: ['চিৎ হয়ে শুয়ে দুই হাঁটু ভাঁজ করুন।', 'এক হাঁটু আস্তে বুকের দিকে আনুন।', 'দুই হাতে ধরে রাখুন, তারপর নামিয়ে অন্য পা।'],
-  plank: ['পা সোজা করে বসুন, হাত পেছনে মেঝেতে।', 'হাত আর গোড়ালিতে ভর দিয়ে কোমর তুলুন।', 'কাঁধ থেকে গোড়ালি সোজা রাখুন, তারপর নামুন।'],
-};
 
 const when = (t) => {
   const h = Math.round((now() - t) / H);
@@ -69,6 +65,7 @@ export const screens = {
     const by = (st) => s.items.filter((i) => i.status === st);
     const list = (l, extra = () => '') => `<ul class="list">${l.map((i) => card(i, extra(i))).join('')}</ul>`;
     return `<header><h1>ব্যায়াম</h1><p>আপনার ফিজিও যেগুলো দিয়েছেন।</p></header>
+    <a class="card tolib" href="#library"><span class="trio"><span class="pic" data-still="birddog"></span><span class="pic" data-still="pressup"></span></span><span><strong>ব্যায়ামের লাইব্রেরি</strong><small>${bn(LIBRARY.length)}টা ব্যায়াম, 3D-তে দেখুন</small></span>${I.next}</a>
     ${by('trial').length ? band('blue', 'এখন দেখা হচ্ছে', list(by('trial'))) : ''}
     ${band('yellow', 'এরপর', `${lock ? `<p class="locked">${I.lock}<span>${esc(lock)}</span></p>` : ''}${list(by('waiting'), (i) => (lock ? '' : `<button class="btn" data-act="start" data-id="${i.id}" aria-label="${esc(i.name)} শুরু করুন">শুরু করুন</button>`))}
       <a class="btn plain" href="#add">ব্যায়াম যোগ করুন</a>`)}
@@ -76,26 +73,39 @@ export const screens = {
     ${by('paused').length ? band('violet', 'থামিয়ে রাখা', list(by('paused'))) : ''}`;
   },
 
+  library() {
+    const mine = (id) => state().items.some((i) => i.id === id || i.lib === id);
+    return `<header>${back('exercises', 'ব্যায়াম')}<h1>ব্যায়ামের লাইব্রেরি</h1><p>চেনার জন্য, নিজে বেছে করার জন্য না। ফিজিও যেটা দিয়েছেন শুধু সেটাই করবেন।</p></header>
+    ${PHASES.map(([title, sub], p) => band('', title, `<ul class="list">${LIBRARY.filter((x) => x.phase === p).map((x) => `<li><a class="row" href="#ex/${x.id}">${pic(x)}<span><strong>${x.name}</strong><small lang="en">${x.en}</small>${mine(x.id) ? '<small class="mine">আপনার তালিকায় আছে</small>' : ''}</span>${I.next}</a></li>`).join('')}</ul>`, sub)).join('')}
+    ${band('', 'কোথা থেকে নেওয়া', `<ul class="sources">${SOURCES.map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${t}</a></li>`).join('')}</ul>`, 'ভঙ্গি আর লেখা আমাদের সাজানো। কোনো ফিজিও এখনো দেখেননি।')}`;
+  },
+
   ex(id) {
-    const i = item(id);
+    const own = item(id), lib = entry(id), i = own ?? lib;
     if (!i) return screens.exercises();
-    const label = { routine: 'নিয়মিত চলছে', trial: 'এখন দেখা হচ্ছে', waiting: 'এরপর', paused: 'থামিয়ে রাখা' }[i.status];
+    const label = own ? { routine: 'নিয়মিত চলছে', trial: 'এখন দেখা হচ্ছে', waiting: 'এরপর', paused: 'থামিয়ে রাখা' }[own.status] : '';
+    const about = entry(i.fig), added = own || state().items.some((x) => x.lib === id);
     const has = hasPose(i.fig);
-    return `<header>${back('exercises', 'ব্যায়াম')}<h1>${esc(i.name)}</h1><p>${esc(i.dose)} · ${label}</p></header>
+    return `<header>${own ? back('exercises', 'ব্যায়াম') : back('library', 'লাইব্রেরি')}<h1>${esc(i.name)}</h1><p>${own ? `${esc(i.dose)} · ${label}` : `<span lang="en">${i.en}</span>`}</p></header>
     ${has ? `${stage('ex')}
       <div class="player">
         <div class="tools"><button data-act="play" aria-label="থামান">${I.halt}${I.play}</button><button data-act="xray" aria-pressed="false">${I.spine}<span>মেরুদণ্ড</span></button><button data-act="turn">${I.turn}<span>অন্য দিক</span></button></div>
-        ${STEPS[i.fig] ? '<input class="scrub" type="range" min="0" max="1000" value="0" aria-label="ব্যায়ামের সময়রেখা">' : ''}</div>
-      ${STEPS[i.fig] ? `<section class="card"><ol class="steps">${STEPS[i.fig].map((x, k) => `<li><button data-act="step" data-id="${k}"><b>${bn(k + 1)}</b><span>${x}</span></button></li>`).join('')}</ol></section>` : ''}
+        ${steps(i.fig) ? '<input class="scrub" type="range" min="0" max="1000" value="0" aria-label="ব্যায়ামের সময়রেখা">' : ''}</div>
+      ${steps(i.fig) ? `<section class="card"><ol class="steps">${steps(i.fig).map((x, k) => `<li><button data-act="step" data-id="${k}"><b>${bn(k + 1)}</b><span>${x}</span></button></li>`).join('')}</ol></section>` : ''}
       <p class="warn">খসড়া। ফিজিও এখনো দেখেননি, তাই এটা দেখে ব্যায়াম করবেন না। মেরুদণ্ডের ছবিটা শুধু ধারণা দেওয়ার জন্য।</p>` : '<p class="warn">এটার জন্য ছবি নেই।</p>'}
+    ${about?.caution ? band('', 'সাবধান', `<p>${about.caution}</p>`) : ''}
+    ${added ? '' : `<div class="cta"><a class="btn" href="#add/${id}">ফিজিও এটা দিয়েছেন</a></div>`}
     ${i.reason ? band('violet', 'নোট', `<p>${esc(i.reason)}</p>`) : ''}
     ${band('blue', 'মনে রাখুন', '<p>ফিজিও যেভাবে দেখিয়েছেন, সেভাবেই করুন। ব্যথা বাড়লে থামুন।</p>')}`;
   },
 
-  add: () => `<header>${back('exercises', 'ব্যায়াম')}<h1>ব্যায়াম যোগ করুন</h1><p>ফিজিও যা দিয়েছেন, শুধু সেটাই।</p></header>
-    <form data-form="add"><label>নাম<input name="name" required maxlength="60" autocomplete="off"></label>
+  add(id) {
+    const lib = entry(id);
+    return `<header>${lib ? back(`ex/${id}`, lib.name) : back('exercises', 'ব্যায়াম')}<h1>ব্যায়াম যোগ করুন</h1><p>ফিজিও যা দিয়েছেন, শুধু সেটাই।</p></header>
+    <form data-form="add" data-lib="${lib ? id : ''}"><label>নাম<input name="name" value="${lib ? lib.name : ''}" required maxlength="60" autocomplete="off"></label>
     <label>কতবার বা কতক্ষণ<input name="dose" required maxlength="60" autocomplete="off"></label>
-    <button class="btn">তালিকায় রাখুন</button></form>`,
+    <button class="btn">তালিকায় রাখুন</button></form>`;
+  },
 
   checkin() {
     if (!due()) return `<header>${back('today', 'আজ')}<h1>এখন কোনো প্রশ্ন নেই</h1><p>সময় হলে "আজ" পাতায় জানানো হবে।</p></header>`;
