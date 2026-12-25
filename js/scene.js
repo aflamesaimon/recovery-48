@@ -10,14 +10,14 @@ export const sceneHTML = (mode) => `
   <path fill="#2f9e6a" d="M0 200Q110 176 210 196T400 178V240H0z"/>
   <path class="trail-bg" d="${TRAIL}"/><path class="trail-on" d="${TRAIL}" pathLength="100"/>
   <g class="mark" transform="translate(196 204)"><rect x="-25" y="-15" width="50" height="30" rx="15"/><text y="8">২৪</text></g>
-  <g transform="translate(350 148)"><path d="M-6 0v-38h50V0z" fill="#fff"/><path d="M-16-34L19-64l35 30z" fill="#e8713c"/><path d="M10 0v-22h16V0z" fill="#3b6fe0"/></g>
-  <g class="mark" transform="translate(362 178)"><rect x="-25" y="-15" width="50" height="30" rx="15"/><text y="8">৪৮</text></g>
+  <g transform="translate(340 148)"><path d="M-6 0v-38h50V0z" fill="#fff"/><path d="M-16-34L19-64l35 30z" fill="#e8713c"/><path d="M10 0v-22h16V0z" fill="#3b6fe0"/></g>
+  <g class="mark" transform="translate(358 178)"><rect x="-25" y="-15" width="50" height="30" rx="15"/><text y="8">৪৮</text></g>
   <g class="tree"><path d="M300 212v-34" stroke="#8a5a2b" stroke-width="7" stroke-linecap="round"/><circle cx="300" cy="166" r="22" fill="#1d8157"/><circle cx="286" cy="176" r="13" fill="#1d8157"/></g>
   ${[[24, 216], [66, 224], [128, 218], [246, 226], [340, 220], [382, 224]].map(([x, y], i) => `<g class="flower" style="--d:${i * 0.3}s" transform="translate(${x} ${y})"><g><path d="M0 0v-12" stroke="#1d8157" stroke-width="3"/><circle cy="-15" r="6" fill="${['#ffc233', '#ff8fb8', '#fff'][i % 3]}"/><circle cy="-15" r="2.4" fill="#e8713c"/></g></g>`).join('')}
   <g class="walker"><g class="bob">
     <path class="leg l1" d="M0-24V0h6"/><path class="leg l2" d="M0-24V0h6"/>
     <path class="arm a2" d="M0-44l-3 18"/><path d="M-9-46Q0-53 9-46l3 28h-24z" fill="#e8713c"/>
-    <path class="arm a1" d="M0-44l4 18"/><circle cy="-60" r="10" fill="#c98a5b"/><path d="M-10-59a10 10 0 0119-5q-8 1-11 0-2 7-8 5z" fill="#2a2320"/>
+    <path class="arm a1" d="M7-43l4 20"/><circle cy="-60" r="10" fill="#c98a5b"/><path d="M-10-59a10 10 0 0119-5q-8 1-11 0-2 7-8 5z" fill="#2a2320"/>
   </g></g>
 </svg>`;
 
