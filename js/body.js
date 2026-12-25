@@ -69,7 +69,7 @@ class Body {
   }
 
   material() {
-    const m = new T.MeshStandardMaterial({ roughness: 0.72, metalness: 0 });
+    const m = new T.MeshStandardMaterial({ roughness: 0.62, metalness: 0 });
     m.onBeforeCompile = (s) => {
       s.uniforms.xray = this.uni.xray; s.uniforms.heat = this.uni.heat; s.uniforms.hside = this.uni.side;
       const region = `
@@ -85,21 +85,31 @@ class Body {
         .replace('#include <common>', `#include <common>\nvarying vec3 vRest;varying float vEye;uniform float xray;uniform float heat[5];uniform float hside;${region}
           float blob(vec3 c,float r){ return 1.-smoothstep(r*.35,r,distance(vRest,c)); }`)
         .replace('#include <color_fragment>', `
-          vec3 col=vec3(.56,.31,.175);
-          if(pants(vRest)>.5) col=vec3(.022,.075,.30);
-          if(shirt(vRest)>.5) col=vec3(1.,.50,.035);
-          if(hair(vRest)>.5) col=vec3(.018,.014,.013);
-          if(vEye>.5) col=vRest.z>.12 && length(vec2(abs(vRest.x)-.0292,vRest.y-1.5705))<.0062 ? vec3(.012) : vec3(.86);
+          float gy=clamp(vRest.y/1.68,0.,1.);
+          vec3 col=mix(vec3(.10,.23,.80),vec3(.40,.24,.86),smoothstep(.12,.52,gy));
+          col=mix(col,vec3(.90,.30,.56),smoothstep(.50,.74,gy));
+          col=mix(col,vec3(.98,.56,.50),smoothstep(.74,.90,gy));
+          col=mix(col,vec3(.44,.62,.98),smoothstep(.91,1.,gy));
+          col=mix(col,vec3(.42,.36,.95),smoothstep(.15,.95,armT(vRest))*step(.19,abs(vRest.x))*.85);
+          if(pants(vRest)>.5) col*=vec3(.66,.66,.80);
+          if(shirt(vRest)>.5) col*=vec3(.92,.86,.92);
+          if(hair(vRest)>.5) col=vec3(.10,.10,.42);
           float h=0.; float S=hside;
           h=max(h,heat[0]*blob(vec3(0.,1.,-.10),.13));
           h=max(h,heat[1]*blob(vec3(.09*S,.87,-.13),.12));
           h=max(h,heat[2]*max(blob(vec3(.12*S,.70,-.05),.13),blob(vec3(.13*S,.58,-.04),.11)));
           h=max(h,heat[3]*max(blob(vec3(.155*S,.36,-.03),.12),blob(vec3(.165*S,.25,-.03),.10)));
           h=max(h,heat[4]*blob(vec3(.18*S,.04,.05),.13));
-          col=mix(col,vec3(.80,.035,.10),h*.92);
+          h=clamp(h,0.,1.);
+          col=mix(col,vec3(1.,.66,.10),smoothstep(.02,.45,h)); col=mix(col,vec3(1.,.10,.02),smoothstep(.40,.95,h));
           float inside=xray*smoothstep(.80,.90,vRest.y)*(1.-smoothstep(1.44,1.52,vRest.y))*(1.-smoothstep(.17,.23,abs(vRest.x)));
-          col=mix(col,vec3(.42,.66,.92),inside*.86);
-          diffuseColor.rgb=col;`);
+          col=mix(col,vec3(.70,.78,1.),inside*.80);
+          diffuseColor.rgb=col;`)
+        // Soft light wrapping the edges, and heat that glows.
+        .replace('#include <opaque_fragment>', `
+          float rim=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.2);
+          outgoingLight=mix(outgoingLight,vec3(.86,.90,1.),rim*.62)+vec3(1.,.42,.10)*h*.22;
+          #include <opaque_fragment>`);
     };
     return m;
   }
@@ -120,12 +130,12 @@ class Body {
     });
     const mat = (c) => new T.MeshStandardMaterial({ color: c, roughness: 0.55 });
     const inst = (geo, m) => { const x = new T.InstancedMesh(geo, m, N); x.frustumCulled = false; x.renderOrder = 5; x.visible = false; return x; };
-    const bone = mat('#fff3d2');
+    const bone = mat('#ffffff');
     this.spine = [
       inst(new T.CylinderGeometry(1, 1, 1, 20), bone),
       inst(new T.BoxGeometry(0.28, 0.5, 1.5).translate(0, -0.25, -1.75), bone),
       inst(new T.BoxGeometry(3.3, 0.34, 0.4).translate(0, 0, -0.95), bone),
-      inst(new T.CylinderGeometry(1.08, 1.08, 1, 20), mat('#e8408a')),
+      inst(new T.CylinderGeometry(1.08, 1.08, 1, 20), mat('#ff7a2e')),
     ];
     // Draw the spine over the body, still depth-sorted within itself.
     this.spine[0].renderOrder = 4;
@@ -198,6 +208,12 @@ class Body {
     const shift = at.clone().sub(this.p[anchor]);
     for (const n of names) this.p[n].add(shift);
     this.set('neck', frame(neck)); this.set('head', frame(head));
+  }
+  // Where a pain zone sits in the current pose, for the markers.
+  zone(name, side) {
+    const x = side === 'left' ? 1 : -1, l = side === 'left' ? 'L' : 'R';
+    const [bone, p] = { back: ['spine05', V(0, 1.0, -0.1)], hip: ['root', V(0.095 * x, 0.86, -0.14)], thigh: [`thigh${l}`, V(0.12 * x, 0.64, -0.08)], calf: [`shin${l}`, V(0.16 * x, 0.33, -0.06)], foot: [`foot${l}`, V(0.18 * x, 0.05, -0.05)] }[name];
+    return p.sub(this.rest[bone]).applyQuaternion(this.g[bone]).add(this.p[bone]);
   }
   joint(name) { return this.rest[name].clone().sub(this.rest.root).applyQuaternion(this.g.root).add(this.p.root); }
 

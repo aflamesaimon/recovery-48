@@ -1,21 +1,24 @@
 // One function per screen. Each returns the HTML for <main>.
-import { state, now, item, elapsed, due, lockReason, isDone, suspects, H, LOADS, ANSWERS } from './store.js?v=2612251349';
-import { hasPose } from './stage.js?v=2612251349';
+import { state, now, item, elapsed, due, lockReason, isDone, suspects, H, LOADS, ANSWERS } from './store.js?v=2612251412';
+import { hasPose } from './stage.js?v=2612251412';
 
 export const bn = (v) => String(v).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 export const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const icon = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const I = {
   check: icon('M5 12.5l4.5 4.5L19 7.5'), lock: icon('M7 11V8a5 5 0 0110 0v3M5 11h14v9H5z'), next: icon('M9 5l7 7-7 7'), back: icon('M15 5l-7 7 7 7'),
+  play: icon('M8 5l11 7-11 7z'), halt: icon('M9 6v12M15 6v12'), spine: icon('M12 3v18M8 6h8M7 10h10M7 14h10M8 18h8'), turn: icon('M19 12a7 7 0 11-2-5M19 4v4h-4'),
   start: icon('M12 5v14M5 12h14'), join: icon('M5 12.5l4.5 4.5L19 7.5'), pause: icon('M9 5v14M15 5v14'), physio: icon('M4 5h16v11H10l-5 4v-4H4z'),
   sit: icon('M7 4v9h9v7M7 13v7M7 9h6'), ride: icon('M4 16V7h16v9zM4 12h16M8 16v3M16 16v3'), lift: icon('M5 9h14l-1.5 11h-11zM9 9V7a3 3 0 016 0v2'), sleep: icon('M19 14.5A8 8 0 019.5 5 8 8 0 1019 14.5z'),
 };
-// Woven knots: the arrow carries the answer, so it never depends on colour alone.
-const knot = (k) => `<svg class="knot ${k}" viewBox="0 0 48 48" aria-hidden="true"><path class="d" d="M24 1L47 24 24 47 1 24z"/><path d="${{ less: 'M24 14v19M15 25l9 9 9-9', same: 'M15 20h18M15 29h18', more: 'M24 34V15M15 23l9-9 9 9' }[k]}"/></svg>`;
+// Arrows carry the answer, so it never depends on colour alone.
+const knot = (k) => `<svg class="mark ${k}" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23"/><path d="${{ less: 'M24 14v19M15 25l9 9 9-9', same: 'M15 20h18M15 29h18', more: 'M24 34V15M15 23l9-9 9 9' }[k]}"/></svg>`;
+// 48 hours as 48 strokes.
+const meter = (h) => `<div class="meter" role="img" aria-label="৪৮ ঘণ্টার মধ্যে ${bn(h)} ঘণ্টা">${Array.from({ length: 48 }, (_, i) => `<i style="--h:${Math.round(46 + 26 * Math.sin(i * 0.9) + 20 * Math.sin(i * 2.3))};--i:${i}"${i < h ? ' class="on"' : ''}></i>`).join('')}</div>`;
 export const heatOf = (area, power = 1) => ['back', 'hip', 'thigh', 'calf', 'foot'].map((z) => (area.includes(z) ? power : 0));
-const back = (to, label) => `<a class="back" href="#${to}">${I.back}${label}</a>`;
+const back = (to, label) => `<a class="back" href="#${to}" aria-label="${label} পাতায় ফিরুন">${I.back}</a>`;
 const ZONES = { back: 'কোমর', hip: 'নিতম্ব', thigh: 'উরু', calf: 'হাঁটুর নিচে', foot: 'পায়ের পাতা' };
-const band = (tone, title, body, sub = '') => `<section class="band ${tone}"><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}${body}</section>`;
+const band = (tone, title, body, sub = '') => `<section class="card ${tone}"><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}${body}</section>`;
 const pic = (i) => (hasPose(i.fig) ? `<span class="pic" data-still="${i.fig}"></span>` : `<span class="pic word" aria-hidden="true">${esc([...i.name][0])}</span>`);
 const stage = (name, inner = '') => `<div class="stage" data-stage="${name}">${inner}</div>`;
 export const STEPS = {
@@ -29,6 +32,11 @@ const when = (t) => {
   return h < 1 ? 'এইমাত্র' : h < 24 ? `${bn(h)} ঘণ্টা আগে` : `${bn(Math.round(h / 24))} দিন আগে`;
 };
 const card = (i, extra = '') => `<li><a class="row" href="#ex/${i.id}">${pic(i)}<span><strong>${esc(i.name)}</strong><small>${esc(i.dose)}</small>${i.status === 'paused' ? `<small>${esc(i.reason)}</small>` : ''}</span>${I.next}</a>${extra}</li>`;
+
+export function chosen() {
+  const { area, side } = state();
+  return area.length ? Object.keys(ZONES).filter((z) => area.includes(z)).map((z) => (z === 'back' ? '' : side === 'left' ? 'বাঁ ' : 'ডান ') + ZONES[z]).join(', ') : 'এখনো কিছু বাছা হয়নি';
+}
 
 export const screens = {
   today() {
@@ -44,9 +52,9 @@ export const screens = {
     const loads = s.events.filter((e) => e.type === 'load' && e.t > now() - 24 * H);
     const hours = t ? Math.min(48, Math.floor(elapsed())) : 0;
     return `
-    <section class="hero"><h1>${title}</h1><p>${sub}</p>
-      ${stage('today')}
-      ${t ? `<p class="count"><b>${bn(hours)}</b> / ৪৮ সারি বোনা হয়েছে <small>প্রতি ঘণ্টায় পাটির এক সারি</small></p>` : ''}${act}</section>
+    <section class="hero"><h1>${title}</h1><p>${sub}</p>${stage('today')}</section>
+    ${act ? `<div class="cta">${act}</div>` : ''}
+    ${t ? `<section class="card time"><p><span>${esc(t.name)}</span><b>${bn(hours)}<small>/৪৮ ঘণ্টা</small></b></p>${meter(hours)}</section>` : ''}
     ${band('green', 'আজকের ব্যায়াম', `<ul class="list">${routine.map((i) => `
       <li><button class="row" data-act="done" data-id="${i.id}" aria-pressed="${isDone(i.id)}">${pic(i)}<span><strong>${esc(i.name)}</strong><small>${esc(i.dose)}</small></span><span class="box">${I.check}</span></button></li>`).join('')}</ul>`,
     count === routine.length ? 'আজকের সব শেষ।' : `${bn(routine.length)}টার মধ্যে ${bn(count)}টা হয়েছে। করা হলে চাপুন।`)}
@@ -74,9 +82,11 @@ export const screens = {
     const label = { routine: 'নিয়মিত চলছে', trial: 'এখন দেখা হচ্ছে', waiting: 'এরপর', paused: 'থামিয়ে রাখা' }[i.status];
     const has = hasPose(i.fig);
     return `<header>${back('exercises', 'ব্যায়াম')}<h1>${esc(i.name)}</h1><p>${esc(i.dose)} · ${label}</p></header>
-    ${has ? `${stage('ex', '<span class="hint">আঙুল দিয়ে ঘুরিয়ে দেখুন</span>')}
-      <div class="tools"><button data-act="play" aria-pressed="false">থামান</button><button data-act="xray" aria-pressed="false">মেরুদণ্ড দেখুন</button><button data-act="turn">অন্য দিক</button></div>
-      ${STEPS[i.fig] ? `<ol class="steps">${STEPS[i.fig].map((x, k) => `<li><button data-act="step" data-id="${k}"><b>${bn(k + 1)}</b><span>${x}</span></button></li>`).join('')}</ol>` : ''}
+    ${has ? `${stage('ex')}
+      <div class="player">
+        <div class="tools"><button data-act="play" aria-label="থামান">${I.halt}${I.play}</button><button data-act="xray" aria-pressed="false">${I.spine}<span>মেরুদণ্ড</span></button><button data-act="turn">${I.turn}<span>অন্য দিক</span></button></div>
+        ${STEPS[i.fig] ? '<input class="scrub" type="range" min="0" max="1000" value="0" aria-label="ব্যায়ামের সময়রেখা">' : ''}</div>
+      ${STEPS[i.fig] ? `<section class="card"><ol class="steps">${STEPS[i.fig].map((x, k) => `<li><button data-act="step" data-id="${k}"><b>${bn(k + 1)}</b><span>${x}</span></button></li>`).join('')}</ol></section>` : ''}
       <p class="warn">খসড়া। ফিজিও এখনো দেখেননি, তাই এটা দেখে ব্যায়াম করবেন না। মেরুদণ্ডের ছবিটা শুধু ধারণা দেওয়ার জন্য।</p>` : '<p class="warn">এটার জন্য ছবি নেই।</p>'}
     ${i.reason ? band('violet', 'নোট', `<p>${esc(i.reason)}</p>`) : ''}
     ${band('blue', 'মনে রাখুন', '<p>ফিজিও যেভাবে দেখিয়েছেন, সেভাবেই করুন। ব্যথা বাড়লে থামুন।</p>')}`;
@@ -95,29 +105,30 @@ export const screens = {
 
   where() {
     const { area, side, flare } = state();
-    return `<header><h1>কোথায় ব্যথা?</h1><p>শরীরের ওপর চাপুন, অথবা নিচ থেকে বাছুন।</p></header>
-    ${stage('where', '<span class="hint">পেছন থেকে দেখা</span>')}
-    <div class="pad"><div class="seg" role="group" aria-label="কোন পাশে">${[['left', 'বাঁ পাশ'], ['right', 'ডান পাশ']].map(([k, v]) => `<button data-act="side" data-id="${k}" aria-pressed="${side === k}">${v}</button>`).join('')}</div>
-      <div class="picks">${Object.entries(ZONES).map(([k, v]) => `<button data-act="area" data-id="${k}" aria-pressed="${area.includes(k)}">${v}</button>`).join('')}</div>
-      <button class="btn" data-act="where">${flare ? 'এরপর' : 'সেভ করুন'}</button></div>`;
+    const dot = (z, sd) => { const label = `${z === 'back' ? '' : sd === 'left' ? 'বাঁ ' : 'ডান '}${ZONES[z]}`; return `<button class="dot-btn" data-act="area" data-id="${z}-${sd}" data-zone="${z}" data-side="${sd}" aria-pressed="${area.includes(z) && (z === 'back' || side === sd)}"><span>${label}</span></button>`; };
+    return `<header><h1>কোথায় ব্যথা?</h1><p>গোল দাগে চাপুন। একাধিক জায়গা বাছা যায়।</p></header>
+    ${stage('where', dot('back', 'left') + ['hip', 'thigh', 'calf', 'foot'].map((z) => dot(z, 'left') + dot(z, 'right')).join(''))}
+    <p class="chosen" role="status">${chosen()}</p>
+    <div class="cta"><button class="btn" data-act="where">${flare ? 'এরপর' : 'সেভ করুন'}</button></div>`;
   },
 
   good() {
     const t = state().trial;
-    return `<section class="hero"><h1>${t ? 'অর্ধেক বোনা হলো' : 'পাটি বোনা শেষ!'}</h1>
-    <p>${t ? '৪৮ ঘণ্টায় শেষ প্রশ্ন। তার আগে নতুন কিছু শুরু করবেন না।' : 'এই ব্যায়াম এখন আপনার নিয়মিত তালিকায়। চাইলে পরেরটা শুরু করা যাবে।'}</p>
-    ${stage('good')}<a class="btn" href="#${t ? 'today' : 'exercises'}">${t ? 'ঠিক আছে' : 'পরেরটা দেখুন'}</a></section>`;
+    return `<section class="hero"><h1>${t ? 'অর্ধেক পথ পেরিয়েছেন' : '৪৮ ঘণ্টা পূর্ণ'}</h1>
+    <p>${t ? '৪৮ ঘণ্টায় শেষ প্রশ্ন। তার আগে নতুন কিছু শুরু করবেন না।' : 'এই ব্যায়াম এখন আপনার নিয়মিত তালিকায়। চাইলে পরেরটা শুরু করা যাবে।'}</p>${stage('good')}</section>
+    <section class="card time">${meter(t ? 24 : 48)}</section>
+    <div class="cta"><a class="btn" href="#${t ? 'today' : 'exercises'}">${t ? 'ঠিক আছে' : 'পরেরটা দেখুন'}</a></div>`;
   },
 
   worse: () => `<header>${back('today', 'আজ')}<h1>আগে একটা জরুরি প্রশ্ন</h1></header>
-    <section class="band white"><h2>কোমর ব্যথার সঙ্গে এর কোনোটা আছে?</h2>
+    <section class="card"><h2>কোমর ব্যথার সঙ্গে এর কোনোটা আছে?</h2>
     <ul class="signs"><li>নিতম্ব বা যৌনাঙ্গের চারপাশ অবশ</li><li>প্রস্রাব আটকে যাওয়া</li><li>প্রস্রাব বা পায়খানা নিয়ন্ত্রণে না থাকা</li><li>হাত বা পা ঠিকমতো নাড়াতে না পারা, আর সেটা বাড়ছে</li><li>এক বা দুই পায়ে অনুভূতি না থাকা</li><li>বড় দুর্ঘটনার পর ব্যথা শুরু</li></ul></section>
-    <div class="pad"><button class="btn danger" data-act="emergency">হ্যাঁ, আছে</button>
+    <div class="cta"><button class="btn danger" data-act="emergency">হ্যাঁ, আছে</button>
     <button class="btn plain" data-act="noemergency">না, কোনোটাই নেই</button></div>`,
 
   hospital: () => `<section class="alert"><h1>এখনই হাসপাতালে যান</h1><p>নিকটস্থ হাসপাতালের জরুরি বিভাগে যান। সম্ভব হলে কাউকে সঙ্গে নিন।</p>
     <a class="btn" href="tel:999">৯৯৯-এ কল করুন</a><p>কোনো ব্যায়াম করবেন না। চিকিৎসক দেখানো পর্যন্ত অ্যাপে ব্যায়াম দেখানো হবে না।</p></section>
-    <div class="pad"><button class="btn plain" data-act="seen">চিকিৎসক দেখিয়েছি</button></div>`,
+    <div class="cta"><button class="btn plain" data-act="seen">চিকিৎসক দেখিয়েছি</button></div>`,
 
   suspects() {
     const f = state().flare, l = suspects();
@@ -144,9 +155,9 @@ export const screens = {
     for (const e of [...s.events].reverse()) (groups[day(e.t)] ||= []).push(e);
     const text = (e) => (e.type === 'check' ? `ব্যথা ${ANSWERS[e.ans]}` : e.type === 'load' ? LOADS[e.load] : esc(e.text));
     return `<header><h1>দিনলিপি</h1><p>কোন দিন ব্যথা কেমন ছিল।</p></header>
-    <section class="band white"><h2>গত ৭ দিন</h2><ol class="week">${days.map((t) => { const e = last(t); return `<li><small>${fmt(t, { weekday: 'narrow' })}</small>${e ? knot(e.ans) : '<i class="none"></i>'}<small>${fmt(t, { day: 'numeric' })}</small><em>${e ? ANSWERS[e.ans] : 'লেখা নেই'}</em></li>`; }).join('')}</ol>
+    <section class="card"><h2>গত ৭ দিন</h2><ol class="week">${days.map((t) => { const e = last(t); return `<li><small>${fmt(t, { weekday: 'narrow' })}</small><span class="tube ${e?.ans ?? ''}">${e ? knot(e.ans) : ''}</span><small>${fmt(t, { day: 'numeric' })}</small><em>${e ? ANSWERS[e.ans] : 'লেখা নেই'}</em></li>`; }).join('')}</ol>
     <p class="key">${['less', 'same', 'more'].map((k) => `<span>${knot(k)}${ANSWERS[k]}</span>`).join('')}</p></section>
-    ${Object.values(groups).map((g) => `<section class="day"><h2>${fmt(g[0].t, { weekday: 'long', day: 'numeric', month: 'long' })}</h2><ul class="log">${g.map((e) => `<li>${e.type === 'check' ? knot(e.ans) : `<span class="dot ${e.type}">${I[e.load ?? e.type]}</span>`}<strong>${text(e)}</strong><small>${when(e.t)}</small></li>`).join('')}</ul></section>`).join('')}`;
+    ${Object.values(groups).map((g) => `<section class="card day"><h2>${fmt(g[0].t, { weekday: 'long', day: 'numeric', month: 'long' })}</h2><ul class="log">${g.map((e) => `<li>${e.type === 'check' ? knot(e.ans) : `<span class="dot ${e.type}">${I[e.load ?? e.type]}</span>`}<strong>${text(e)}</strong><small>${when(e.t)}</small></li>`).join('')}</ul></section>`).join('')}`;
   },
 
   me: () => `<header><h1>আমি</h1></header>

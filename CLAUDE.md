@@ -20,7 +20,7 @@ Core rule: one change at a time, then wait 48 hours for the result.
 ## Technical rules
 - Plain HTML, CSS and JS modules. No build step. Hosted on GitHub Pages under /recovery-48/, so every path is relative.
 - Health data stays on the device (IndexedDB). Never send it anywhere, never commit it. This repo is public.
-- Light, colourful UI for older users: 19px base text, main tap targets 64px or more, one task per screen, everyday words. Each section type keeps its colour: blue = on trial, yellow = next or logging, green = routine, violet = paused. Red is only for emergencies. Never rely on colour alone.
+- Light, colourful UI for older users: 19px base text, main tap targets 64px or more, one task per screen, everyday words. Red is only for emergencies. Never rely on colour alone.
 - Respect prefers-reduced-motion.
 
 ## Structure
@@ -30,11 +30,10 @@ Core rule: one change at a time, then wait 48 hours for the result.
 - `js/store.js` rules and state. Currently demo data in sessionStorage with a clock that can be skipped forward
 - `js/stage.js` the one shared 3D canvas: live stage, cameras, still pictures, tap-to-pick on the body
 - `js/body.js` the human body, its bones, clothes, spine and exercise poses (drafts, not yet reviewed by a clinician)
-- `js/mat.js` the 48-row woven mat (one row per hour) and the woven section border
 - `model/` built by `tools/build_body.py` from MakeHuman CC0 assets; `vendor/three.js` is a trimmed three.js bundle (MIT)
 
 ## Visual identity
-The body and the pati (woven mat) carry the design. No smileys, cartoon scenes, rounded pastel cards or stock icons in place of the body. Sections are full-width colour with the woven border; dashed lines are running stitch.
+Soft drifting light, a luminous 3D body, translucent white cards, large light type (Anek Bangla), pill buttons, floating nav. Heat colour (yellow to red-orange) on the body always means pain. Time is 48 strokes, one per hour. No folk patterns, smileys or cartoon scenes. Keep it light and keep text dark: no white text on the gradient.
 
 ## Publishing
 Run `./bump.sh` before every push. It versions the css/js links, which stops cached files from mixing with new ones.

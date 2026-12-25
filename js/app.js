@@ -1,7 +1,6 @@
-import { screens, bn, heatOf } from './screens.js?v=2612251349';
-import { state, actions, due, elapsed, item } from './store.js?v=2612251349';
-import { mount, unmount, still, hasPose } from './stage.js?v=2612251349';
-import { borderURL } from './mat.js?v=2612251349';
+import { screens, bn, heatOf, chosen } from './screens.js?v=2612251412';
+import { state, actions, due, item } from './store.js?v=2612251412';
+import { mount, unmount, still, hasPose } from './stage.js?v=2612251412';
 
 const main = document.getElementById('screen');
 const toast = document.getElementById('toast');
@@ -28,29 +27,30 @@ function render() {
 
 // Fill in the 3D stage and the still pictures for the screen just drawn.
 const LYING = { size: [132, 88], view: 'angle', cam: { yaw: 0.45, pitch: 0.34, w: 1.75, h: 0.95, y: 0.24 }, k: 1 };
-const FEEL = { less: ['stand', 0.35], same: ['stand', 0.8], more: ['ache', 1.15] };
+const FEEL = { less: ['stand', 0.22], same: ['stand', 0.5], more: ['ache', 1.2] };
 function stillSpec(key) {
   if (key === 'walk') return { size: [132, 88], view: 'stand', cam: { yaw: 0.35, w: 1.1, h: 1.85, y: 0.86 }, t: 0.72 };
   if (key === 'plank') return { ...LYING, cam: { yaw: 0.4, pitch: 0.26, w: 1.95, h: 1.3, y: 0.38 } };
   if (!key.startsWith('feel-')) return LYING;
   const [pose, p] = FEEL[key.slice(5)];
-  return { pose, size: [96, 132], view: 'back', cam: { yaw: -1.15, w: 0.8, h: 1.75, y: 0.86, pitch: 0.06 }, heat: [p, 0, 0, 0, 0] };
+  return { pose, size: [150, 150], view: 'back', cam: { yaw: -1.25, w: 0.72, h: 0.92, y: 1.24, pitch: 0.05 }, heat: [p, 0, 0, 0, 0] };
 }
 function stageSpec(name, arg) {
-  const s = state(), rows = Math.min(48, elapsed()), t = s.trial && item(s.trial.id);
-  if (name === 'where') return { pose: 'stand', view: 'back', heat: heatOf(s.area), side: s.side, onTap(z, side) { if (side !== s.side && z !== 'back') actions.side(side); actions.area(z); refresh({ dataset: { act: 'area', id: z } }); } };
-  if (name === 'good') return { pose: 'stand', view: 'mat', rows: t ? 24 : 48 };
-  if (name === 'ex') return { pose: item(arg).fig, view: item(arg).fig === 'walk' ? 'mat' : 'angle', spineView: { walk: 'stand', plank: 'side' }[item(arg).fig], rows: s.trial?.id === arg ? rows : item(arg).status === 'routine' ? 48 : 0, onStep: markStep };
-  if (s.needPhysio) return { pose: 'ache', view: 'mat', rows: 0, heat: heatOf(s.area), side: s.side };
-  if (t && hasPose(t.fig)) return { pose: t.fig, view: 'angle', rows };
-  return { pose: t ? 'walk' : 'stand', view: 'mat', rows };
+  const s = state(), t = s.trial && item(s.trial.id);
+  if (name === 'where') return { pose: 'stand', view: 'back', heat: heatOf(s.area), side: s.side, marks: [...main.querySelectorAll('.dot-btn')] };
+  if (name === 'good') return { pose: 'stand', view: 'mat' };
+  if (name === 'ex') return { pose: item(arg).fig, view: item(arg).fig === 'walk' ? 'mat' : 'angle', spineView: { walk: 'stand', plank: 'side' }[item(arg).fig], onStep: markStep, onFrame(f) { const r = main.querySelector('.scrub'); if (r && !r.matches(':active')) r.value = f * 1000; r?.style.setProperty('--f', r.value / 1000); } };
+  if (s.needPhysio) return { pose: 'ache', view: 'mat', heat: heatOf(s.area), side: s.side };
+  if (t && hasPose(t.fig)) return { pose: t.fig, view: t.fig === 'walk' ? 'mat' : 'angle' };
+  return { pose: t ? 'walk' : 'stand', view: 'mat' };
 }
 function markStep(i) { main.querySelectorAll('.steps button').forEach((b, k) => b.toggleAttribute('data-on', k === i)); }
+const playState = () => { const b = main.querySelector('[data-act=play]'); if (b) { b.classList.toggle('paused', !live?.playing); b.setAttribute('aria-label', live?.playing ? 'থামান' : 'চালান'); } };
 let turn = 0, live = null, liveName = '';
 async function dress() {
   const el = main.querySelector('[data-stage]'), [, arg] = parse();
   live = null; turn = 0;
-  if (el) { live = await mount(el, stageSpec(el.dataset.stage, arg)); liveName = el.dataset.stage; if (live && !live.playing) main.querySelector('[data-act=play]')?.replaceChildren('চালান'); } else unmount();
+  if (el) { live = await mount(el, stageSpec(el.dataset.stage, arg)); liveName = el.dataset.stage; playState(); } else unmount();
   for (const p of main.querySelectorAll('[data-still]')) {
     const key = p.dataset.still;
     still(key, { pose: key, ...stillSpec(key) }).then((u) => { p.style.backgroundImage = `url(${u})`; }).catch(() => p.classList.add('no3d'));
@@ -61,11 +61,11 @@ async function dress() {
 function refresh(btn) {
   const { act, id } = btn.dataset;
   main.classList.add('still');
-  if (live && liveName === 'where') {
+  if (main.dataset.screen === 'where') {
     const s = state();
-    for (const b of main.querySelectorAll('[data-act=area]')) b.setAttribute('aria-pressed', s.area.includes(b.dataset.id));
-    for (const b of main.querySelectorAll('[data-act=side]')) b.setAttribute('aria-pressed', s.side === b.dataset.id);
-    return live.heat(heatOf(s.area), s.side);
+    for (const b of main.querySelectorAll('.dot-btn')) b.setAttribute('aria-pressed', s.area.includes(b.dataset.zone) && (b.dataset.zone === 'back' || s.side === b.dataset.side));
+    main.querySelector('.chosen').textContent = chosen();
+    return live?.heat(heatOf(s.area), s.side);
   }
   render();
   main.querySelector(`button[data-act="${act}"]${id ? `[data-id="${id}"]` : ''}`)?.focus({ preventScroll: true });
@@ -83,34 +83,38 @@ const on = {
   done(b) { actions.toggleDone(b.dataset.id); refresh(b); },
   load(b) { actions.addLoad(b.dataset.id); refresh(b); say('লেখা হয়েছে'); },
   undo() { main.classList.add('still'); actions.undoLoad(); render(); },
-  start(b) { actions.start(b.dataset.id); go('#today'); say('নতুন পাটি বোনা শুরু হলো'); },
+  start(b) { actions.start(b.dataset.id); go('#today'); say('৪৮ ঘণ্টা শুরু হলো'); },
   answer(b) {
     if (b.dataset.id === 'more') return go('#worse');
     actions.check(b.dataset.id); go('#where');
   },
-  area(b) { actions.area(b.dataset.id); refresh(b); },
-  side(b) { actions.side(b.dataset.id); refresh(b); },
+  area(b) {
+    const { zone, side } = b.dataset, s = state();
+    // Leg zones belong to one side at a time; choosing the other side starts that side fresh.
+    if (zone !== 'back' && side !== s.side) { for (const z of s.area.filter((z) => z !== 'back')) actions.area(z); actions.side(side); }
+    actions.area(zone); refresh(b);
+  },
   emergency() { actions.worse(); actions.emergency(true); navigate(); },
   noemergency() { actions.worse(); go('#where'); },
   where() { actions.where(); go(state().flare ? '#suspects' : '#good'); },
   seen() { actions.emergency(false); go('#suspects'); },
   suspect(b) { actions.suspect(b.dataset.id); refresh(b); },
-  play(b) { if (!live) return; live.play(!live.playing); b.textContent = live.playing ? 'থামান' : 'চালান'; },
+  play() { if (!live) return; live.play(!live.playing); playState(); },
   xray(b) { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); live?.xray(on); },
   turn() { turn = (turn + 1) % 3; live?.view((state().items.find((i) => i.id === parse()[1])?.fig === 'walk' ? ['mat', 'stand', 'back'] : ['angle', 'side', 'top'])[turn]); },
-  step(b) { live?.step(+b.dataset.id); main.querySelector('[data-act=play]').textContent = 'চালান'; },
+  step(b) { live?.step(+b.dataset.id); playState(); },
 };
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (b) on[b.dataset.act](b);
 });
+document.addEventListener('input', (e) => { if (e.target.matches('.scrub')) { live?.seek(e.target.value / 1000); playState(); } });
 document.addEventListener('submit', (e) => {
   e.preventDefault();
   const d = new FormData(e.target);
   if (e.target.dataset.form === 'add') { actions.add(d.get('name').trim(), d.get('dose').trim()); go('#exercises'); say('তালিকায় যোগ হলো'); }
   else { actions.physio(d.get('again') === '1', d.get('note').trim()); go('#exercises'); say('সেভ হয়েছে'); }
 });
-document.documentElement.style.setProperty('--weave', `url(${borderURL()})`);
 addEventListener('hashchange', navigate);
 render();
