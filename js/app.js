@@ -1,12 +1,12 @@
-import { screens, bn } from './screens.js?v=2612251314';
-import { state, actions, due } from './store.js?v=2612251314';
-import { animate } from './figure.js?v=2612251314';
-import { walk } from './scene.js?v=2612251314';
+import { screens, bn, heatOf } from './screens.js?v=2612251349';
+import { state, actions, due, elapsed, item } from './store.js?v=2612251349';
+import { mount, unmount, still, hasPose } from './stage.js?v=2612251349';
+import { borderURL } from './mat.js?v=2612251349';
 
 const main = document.getElementById('screen');
 const toast = document.getElementById('toast');
 const TAB = { ex: 'exercises', add: 'exercises', checkin: 'today', where: 'today', good: 'today', suspects: 'timeline', physio: 'timeline' };
-let fig = null, toastTimer = 0;
+let toastTimer = 0;
 
 function parse() {
   const [id, arg] = location.hash.slice(1).split('/');
@@ -23,19 +23,50 @@ function render() {
     if (a.hash === `#${TAB[id] ?? id}`) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
-  const f = main.querySelector('[data-fig]');
-  fig?.pause();
-  fig = f ? animate(f, f.dataset.fig) : null;
-  for (const t of main.querySelectorAll('[data-still]')) animate(t, t.dataset.still, true);
-  const w = main.querySelector('[data-walk]');
-  if (w) walk(w, +w.dataset.walk);
-  if (fig && !fig.playing) main.querySelector('[data-act=play]').textContent = 'চালান';
+  dress();
+}
+
+// Fill in the 3D stage and the still pictures for the screen just drawn.
+const LYING = { size: [132, 88], view: 'angle', cam: { yaw: 0.45, pitch: 0.34, w: 1.75, h: 0.95, y: 0.24 }, k: 1 };
+const FEEL = { less: ['stand', 0.35], same: ['stand', 0.8], more: ['ache', 1.15] };
+function stillSpec(key) {
+  if (key === 'walk') return { size: [132, 88], view: 'stand', cam: { yaw: 0.35, w: 1.1, h: 1.85, y: 0.86 }, t: 0.72 };
+  if (key === 'plank') return { ...LYING, cam: { yaw: 0.4, pitch: 0.26, w: 1.95, h: 1.3, y: 0.38 } };
+  if (!key.startsWith('feel-')) return LYING;
+  const [pose, p] = FEEL[key.slice(5)];
+  return { pose, size: [96, 132], view: 'back', cam: { yaw: -1.15, w: 0.8, h: 1.75, y: 0.86, pitch: 0.06 }, heat: [p, 0, 0, 0, 0] };
+}
+function stageSpec(name, arg) {
+  const s = state(), rows = Math.min(48, elapsed()), t = s.trial && item(s.trial.id);
+  if (name === 'where') return { pose: 'stand', view: 'back', heat: heatOf(s.area), side: s.side, onTap(z, side) { if (side !== s.side && z !== 'back') actions.side(side); actions.area(z); refresh({ dataset: { act: 'area', id: z } }); } };
+  if (name === 'good') return { pose: 'stand', view: 'mat', rows: t ? 24 : 48 };
+  if (name === 'ex') return { pose: item(arg).fig, view: item(arg).fig === 'walk' ? 'mat' : 'angle', spineView: { walk: 'stand', plank: 'side' }[item(arg).fig], rows: s.trial?.id === arg ? rows : item(arg).status === 'routine' ? 48 : 0, onStep: markStep };
+  if (s.needPhysio) return { pose: 'ache', view: 'mat', rows: 0, heat: heatOf(s.area), side: s.side };
+  if (t && hasPose(t.fig)) return { pose: t.fig, view: 'angle', rows };
+  return { pose: t ? 'walk' : 'stand', view: 'mat', rows };
+}
+function markStep(i) { main.querySelectorAll('.steps button').forEach((b, k) => b.toggleAttribute('data-on', k === i)); }
+let turn = 0, live = null, liveName = '';
+async function dress() {
+  const el = main.querySelector('[data-stage]'), [, arg] = parse();
+  live = null; turn = 0;
+  if (el) { live = await mount(el, stageSpec(el.dataset.stage, arg)); liveName = el.dataset.stage; if (live && !live.playing) main.querySelector('[data-act=play]')?.replaceChildren('চালান'); } else unmount();
+  for (const p of main.querySelectorAll('[data-still]')) {
+    const key = p.dataset.still;
+    still(key, { pose: key, ...stillSpec(key) }).then((u) => { p.style.backgroundImage = `url(${u})`; }).catch(() => p.classList.add('no3d'));
+  }
 }
 
 // Re-render in place and keep keyboard focus on the control that was used.
 function refresh(btn) {
   const { act, id } = btn.dataset;
   main.classList.add('still');
+  if (live && liveName === 'where') {
+    const s = state();
+    for (const b of main.querySelectorAll('[data-act=area]')) b.setAttribute('aria-pressed', s.area.includes(b.dataset.id));
+    for (const b of main.querySelectorAll('[data-act=side]')) b.setAttribute('aria-pressed', s.side === b.dataset.id);
+    return live.heat(heatOf(s.area), s.side);
+  }
   render();
   main.querySelector(`button[data-act="${act}"]${id ? `[data-id="${id}"]` : ''}`)?.focus({ preventScroll: true });
 }
@@ -52,7 +83,7 @@ const on = {
   done(b) { actions.toggleDone(b.dataset.id); refresh(b); },
   load(b) { actions.addLoad(b.dataset.id); refresh(b); say('লেখা হয়েছে'); },
   undo() { main.classList.add('still'); actions.undoLoad(); render(); },
-  start(b) { actions.start(b.dataset.id); go('#today'); say('৪৮ ঘণ্টার পথ শুরু হলো'); },
+  start(b) { actions.start(b.dataset.id); go('#today'); say('নতুন পাটি বোনা শুরু হলো'); },
   answer(b) {
     if (b.dataset.id === 'more') return go('#worse');
     actions.check(b.dataset.id); go('#where');
@@ -64,7 +95,10 @@ const on = {
   where() { actions.where(); go(state().flare ? '#suspects' : '#good'); },
   seen() { actions.emergency(false); go('#suspects'); },
   suspect(b) { actions.suspect(b.dataset.id); refresh(b); },
-  play(b) { if (fig.playing) fig.pause(); else fig.play(); b.textContent = fig.playing ? 'থামান' : 'চালান'; },
+  play(b) { if (!live) return; live.play(!live.playing); b.textContent = live.playing ? 'থামান' : 'চালান'; },
+  xray(b) { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); live?.xray(on); },
+  turn() { turn = (turn + 1) % 3; live?.view((state().items.find((i) => i.id === parse()[1])?.fig === 'walk' ? ['mat', 'stand', 'back'] : ['angle', 'side', 'top'])[turn]); },
+  step(b) { live?.step(+b.dataset.id); main.querySelector('[data-act=play]').textContent = 'চালান'; },
 };
 
 document.addEventListener('click', (e) => {
@@ -77,5 +111,6 @@ document.addEventListener('submit', (e) => {
   if (e.target.dataset.form === 'add') { actions.add(d.get('name').trim(), d.get('dose').trim()); go('#exercises'); say('তালিকায় যোগ হলো'); }
   else { actions.physio(d.get('again') === '1', d.get('note').trim()); go('#exercises'); say('সেভ হয়েছে'); }
 });
+document.documentElement.style.setProperty('--weave', `url(${borderURL()})`);
 addEventListener('hashchange', navigate);
 render();

@@ -1,5 +1,5 @@
 // Demo store: sample data only, kept for this browser tab. Real data will move to IndexedDB.
-const KEY = 'r48-demo';
+const KEY = 'r48-demo-3';
 export const H = 3600e3;
 export const LOADS = { sit: 'বেশিক্ষণ বসা', ride: 'যাতায়াতের ঝাঁকুনি', lift: 'ভার তোলা', sleep: 'কম ঘুম' };
 export const ANSWERS = { less: 'কমেছে', same: 'একই আছে', more: 'বেড়েছে' };
@@ -10,9 +10,9 @@ function seed() {
     offset: 0, emergency: false, needPhysio: false, flare: null, area: ['back'], side: 'left',
     items: [
       { id: 'tilt', name: 'পেলভিক টিল্ট', dose: '১০ বার, ২ সেট', status: 'routine', fig: 'tilt' },
-      { id: 'walk', name: 'হাঁটা', dose: '৩০০০ স্টেপ', status: 'routine' },
+      { id: 'walk', name: 'হাঁটা', dose: '৩০০০ স্টেপ', status: 'routine', fig: 'walk' },
       { id: 'knee', name: 'নি টু চেস্ট', dose: '৫ বার, দুই পায়ে', status: 'trial', fig: 'knee' },
-      { id: 'walk2', name: 'হাঁটা বাড়ানো', dose: '৩২০০ স্টেপ', status: 'waiting', replaces: 'walk' },
+      { id: 'walk2', name: 'হাঁটা বাড়ানো', dose: '৩২০০ স্টেপ', status: 'waiting', replaces: 'walk', fig: 'walk' },
       { id: 'plank', name: 'রিভার্স প্ল্যাঙ্ক', dose: '৩ বার, ৫ সেকেন্ড', status: 'waiting', fig: 'plank' },
     ],
     trial: { id: 'knee', start: n - 25 * H, checked: null },

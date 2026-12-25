@@ -28,8 +28,13 @@ Core rule: one change at a time, then wait 48 hours for the result.
 - `css/app.css` design tokens and components
 - `js/app.js` router and event handling; `js/screens.js` one function per screen
 - `js/store.js` rules and state. Currently demo data in sessionStorage with a clock that can be skipped forward
-- `js/scene.js` the 48-hour walk on the home screen; position on the path = time passed
-- `js/figure.js` draft side-view exercise figures, not yet reviewed by a clinician
+- `js/stage.js` the one shared 3D canvas: live stage, cameras, still pictures, tap-to-pick on the body
+- `js/body.js` the human body, its bones, clothes, spine and exercise poses (drafts, not yet reviewed by a clinician)
+- `js/mat.js` the 48-row woven mat (one row per hour) and the woven section border
+- `model/` built by `tools/build_body.py` from MakeHuman CC0 assets; `vendor/three.js` is a trimmed three.js bundle (MIT)
+
+## Visual identity
+The body and the pati (woven mat) carry the design. No smileys, cartoon scenes, rounded pastel cards or stock icons in place of the body. Sections are full-width colour with the woven border; dashed lines are running stitch.
 
 ## Publishing
 Run `./bump.sh` before every push. It versions the css/js links, which stops cached files from mixing with new ones.
